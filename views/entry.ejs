@@ -1,0 +1,73 @@
+<%- include('partials/header', { title: entry.title }) %>
+<p><a href="/?kind=<%= entry.kind %>" class="muted">← Back to <%= entry.kind === 'diary' ? 'diary' : KIND_LABELS[entry.kind].toLowerCase() + 's' %></a></p>
+<article class="card">
+  <div class="entry-head">
+    <div>
+      <span class="badge badge-<%= entry.kind %>"><%= KIND_LABELS[entry.kind] %></span>
+      <% if (entry.kind === 'task') { %>
+        <span class="status <%= entry.done ? 'status-done' : '' %>"><%= entry.done ? 'Done' : 'To do' %></span>
+      <% } %>
+      <h1><%= entry.title %></h1>
+      <p class="meta">
+        <% if (entry.kind === 'diary') { %><%= fmtDate(entry.entry_date) %> · <% } %>
+        Created <%= fmtDate(entry.created_at) %>
+        <% if (entry.updated_at - entry.created_at > 1000) { %> · edited <%= fmtDate(entry.updated_at) %><% } %>
+      </p>
+    </div>
+    <div class="row-gap">
+      <% if (entry.kind === 'task') { %>
+        <form method="post" action="/entries/<%= entry.id %>/toggle">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="/entries/<%= entry.id %>">
+          <button class="btn"><%= entry.done ? 'Mark not done' : 'Mark done' %></button>
+        </form>
+      <% } %>
+      <a class="btn" href="/entries/<%= entry.id %>/edit">Edit</a>
+      <form method="post" action="/entries/<%= entry.id %>/delete" data-confirm="Delete this entry and all its files?">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <% if (entry.body) { %>
+    <div class="body"><%= entry.body %></div>
+  <% } else { %>
+    <p class="muted">No text.</p>
+  <% } %>
+
+  <% if (images.length) { %>
+    <h2>Images</h2>
+    <div class="gallery">
+      <% images.forEach(function (f) { %>
+        <figure>
+          <a href="/files/<%= f.id %>" target="_blank" rel="noopener"><img src="/files/<%= f.id %>" alt="<%= f.original_name %>" loading="lazy"></a>
+          <figcaption>
+            <span class="filename" title="<%= f.original_name %>"><%= f.original_name %></span>
+            <form method="post" action="/files/<%= f.id %>/delete" data-confirm="Remove this image?">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="link-danger">Remove</button>
+            </form>
+          </figcaption>
+        </figure>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (others.length) { %>
+    <h2>Attachments</h2>
+    <ul class="files">
+      <% others.forEach(function (f) { %>
+        <li>
+          <a href="/files/<%= f.id %>">📄 <%= f.original_name %></a>
+          <span class="muted small"><%= fmtSize(f.size_bytes) %></span>
+          <form method="post" action="/files/<%= f.id %>/delete" data-confirm="Remove this file?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="link-danger">Remove</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</article>
+<%- include('partials/footer') %>

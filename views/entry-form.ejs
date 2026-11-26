@@ -1,0 +1,48 @@
+<%- include('partials/header', { title: entry ? 'Edit' : 'New' }) %>
+<p><a href="<%= entry ? '/entries/' + entry.id : '/' %>" class="muted">← Back</a></p>
+<section class="card">
+  <h1><%= entry ? 'Edit entry' : 'New entry' %></h1>
+  <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+
+  <form method="post" action="<%= entry ? '/entries/' + entry.id : '/entries' %>" enctype="multipart/form-data"
+        class="stack entry-form" data-kind="<%= values.kind %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <fieldset class="kind-picker">
+      <legend class="sr-only">Type</legend>
+      <% KINDS.forEach(function (k) { %>
+        <label class="pill">
+          <input type="radio" name="kind" value="<%= k %>" <%= values.kind === k ? 'checked' : '' %>>
+          <span><%= KIND_LABELS[k] %></span>
+        </label>
+      <% }) %>
+    </fieldset>
+
+    <label><span>Title <span class="muted small only-diary">(optional – defaults to the date)</span></span>
+      <input type="text" name="title" value="<%= values.title %>" maxlength="200" autofocus>
+    </label>
+
+    <label class="only-diary">Date
+      <input type="date" name="entry_date" value="<%= values.entry_date || '' %>">
+    </label>
+
+    <label class="checkbox only-task">
+      <input type="checkbox" name="done" <%= values.done ? 'checked' : '' %>> Done
+    </label>
+
+    <label>Text
+      <textarea name="body" rows="10" placeholder="Write anything…"><%= values.body %></textarea>
+    </label>
+
+    <label>Add images or files
+      <input type="file" name="files" multiple>
+      <span class="muted small">Up to <%= MAX_FILES %> files, <%= MAX_FILE_MB %> MB each.<% if (entry) { %> Existing files stay attached.<% } %></span>
+    </label>
+
+    <div class="row-gap">
+      <button class="btn btn-primary">Save</button>
+      <a class="btn btn-ghost" href="<%= entry ? '/entries/' + entry.id : '/' %>">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('partials/footer') %>

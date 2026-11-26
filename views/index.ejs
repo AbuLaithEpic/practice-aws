@@ -1,0 +1,65 @@
+<%- include('partials/header', { title: 'Home' }) %>
+<div class="toolbar">
+  <nav class="tabs">
+    <a href="/" class="<%= !kind ? 'active' : '' %>">All <span class="count"><%= totals.task + totals.note + totals.diary %></span></a>
+    <a href="/?kind=task" class="<%= kind === 'task' ? 'active' : '' %>">Tasks <span class="count"><%= totals.task %></span></a>
+    <a href="/?kind=note" class="<%= kind === 'note' ? 'active' : '' %>">Notes <span class="count"><%= totals.note %></span></a>
+    <a href="/?kind=diary" class="<%= kind === 'diary' ? 'active' : '' %>">Diary <span class="count"><%= totals.diary %></span></a>
+  </nav>
+  <a class="btn btn-primary" href="/entries/new?kind=<%= kind || 'note' %>">+ New <%= kind ? KIND_LABELS[kind].toLowerCase() : 'entry' %></a>
+</div>
+
+<form class="search" method="get" action="/">
+  <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
+  <input type="search" name="q" value="<%= q %>" placeholder="Search titles and text…" aria-label="Search">
+  <button class="btn">Search</button>
+  <% if (q) { %><a class="btn btn-ghost" href="/<%= kind ? '?kind=' + kind : '' %>">Clear</a><% } %>
+</form>
+
+<% if (!entries.length) { %>
+  <div class="card empty">
+    <% if (q) { %>
+      <p>Nothing matches “<%= q %>”.</p>
+    <% } else { %>
+      <p>Nothing here yet. Start with one of these:</p>
+      <p class="row-gap">
+        <a class="btn" href="/entries/new?kind=task">+ Task</a>
+        <a class="btn" href="/entries/new?kind=note">+ Note</a>
+        <a class="btn" href="/entries/new?kind=diary">+ Diary entry</a>
+      </p>
+    <% } %>
+  </div>
+<% } %>
+
+<ul class="entry-list">
+  <% entries.forEach(function (e) { %>
+    <li class="card entry-row <%= e.kind === 'task' && e.done ? 'is-done' : '' %>">
+      <% if (e.kind === 'task') { %>
+        <form method="post" action="/entries/<%= e.id %>/toggle" class="toggle">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="<%= currentUrl %>">
+          <button class="check <%= e.done ? 'checked' : '' %>" title="<%= e.done ? 'Mark as not done' : 'Mark as done' %>" aria-label="Toggle done"><%= e.done ? '✓' : '' %></button>
+        </form>
+      <% } %>
+      <a class="entry-link" href="/entries/<%= e.id %>">
+        <div class="entry-main">
+          <div class="entry-title">
+            <span class="badge badge-<%= e.kind %>"><%= KIND_LABELS[e.kind] %></span>
+            <strong><%= e.title %></strong>
+          </div>
+          <% if (e.body) { %>
+            <p class="snippet"><%= e.body.replace(/\s+/g, ' ').slice(0, 300) %></p>
+          <% } %>
+          <div class="meta">
+            <%= e.kind === 'diary' ? fmtDate(e.entry_date) : fmtDate(e.created_at) %>
+            <% if (e.file_count) { %> · 📎 <%= e.file_count %> file<%= e.file_count > 1 ? 's' : '' %><% } %>
+          </div>
+        </div>
+        <% if (e.thumb_id) { %>
+          <img class="thumb" src="/files/<%= e.thumb_id %>" alt="" loading="lazy">
+        <% } %>
+      </a>
+    </li>
+  <% }) %>
+</ul>
+<%- include('partials/footer') %>
